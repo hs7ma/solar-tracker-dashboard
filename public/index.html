@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة تحكم الطاقة الشمسية</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- ====== HEADER ====== -->
+    <header class="header">
+      <div class="header-brand">
+        <div class="brand-icon">☀️</div>
+        <div class="brand-text">
+          <h1>لوحة تحكم الطاقة الشمسية</h1>
+          <span class="brand-sub">Solar Tracker Dashboard — ESP32 &amp; Firebase</span>
+        </div>
+      </div>
+      <div class="header-controls">
+        <div class="mode-toggle-group">
+          <button class="mode-btn" id="btn-virtual" onclick="setMode('virtual')">
+            🔵 افتراضي
+          </button>
+          <button class="mode-btn" id="btn-real" onclick="setMode('real')">
+            🟢 حقيقي
+          </button>
+        </div>
+        <div class="status-chip">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="status-text">جاهز</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- ====== ROW 1: GAUGES ====== -->
+    <div class="gauges-section">
+
+      <!-- Voltage -->
+      <div class="gauge-card" id="card-voltage">
+        <div class="gauge-wrapper">
+          <svg viewBox="0 0 200 180" class="gauge-svg" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="volt-grad" x1="47" y1="153" x2="153" y2="153" gradientUnits="userSpaceOnUse">
+                <stop offset="0%"   stop-color="#ef4444" />
+                <stop offset="50%"  stop-color="#f59e0b" />
+                <stop offset="100%" stop-color="#10b981" />
+              </linearGradient>
+            </defs>
+            <path class="gauge-track" d="M 47 153 A 75 75 0 1 1 153 153" />
+            <path class="gauge-fill" id="voltage-arc"
+                  d="M 47 153 A 75 75 0 1 1 153 153"
+                  stroke="url(#volt-grad)" />
+          </svg>
+          <div class="gauge-center">
+            <div class="gauge-value" id="voltage-val" dir="ltr">0.00</div>
+            <div class="gauge-unit">V</div>
+          </div>
+        </div>
+        <div class="gauge-label">الفولتية</div>
+        <div class="gauge-range" dir="ltr">0 — 20 V</div>
+      </div>
+
+      <!-- Current -->
+      <div class="gauge-card" id="card-current">
+        <div class="gauge-wrapper">
+          <svg viewBox="0 0 200 180" class="gauge-svg" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="curr-grad" x1="47" y1="153" x2="153" y2="153" gradientUnits="userSpaceOnUse">
+                <stop offset="0%"   stop-color="#1e40af" />
+                <stop offset="100%" stop-color="#06b6d4" />
+              </linearGradient>
+            </defs>
+            <path class="gauge-track" d="M 47 153 A 75 75 0 1 1 153 153" />
+            <path class="gauge-fill" id="current-arc"
+                  d="M 47 153 A 75 75 0 1 1 153 153"
+                  stroke="url(#curr-grad)" />
+          </svg>
+          <div class="gauge-center">
+            <div class="gauge-value" id="current-val" dir="ltr">0.00</div>
+            <div class="gauge-unit">A</div>
+          </div>
+        </div>
+        <div class="gauge-label">التيار</div>
+        <div class="gauge-range" dir="ltr">0 — 10 A</div>
+      </div>
+
+      <!-- Power (special card) -->
+      <div class="gauge-card power-special" id="card-power">
+        <div class="power-bolt">⚡</div>
+        <div class="power-value-big" id="power-val" dir="ltr">0.00</div>
+        <div class="power-unit">واط (W)</div>
+        <div class="power-bar-container">
+          <div class="power-bar" id="power-bar"></div>
+        </div>
+        <div class="power-range-labels" dir="ltr">
+          <span>0</span><span>50 W</span><span>100 W</span>
+        </div>
+        <div class="gauge-label">القدرة الكهربائية</div>
+      </div>
+
+    </div><!-- /gauges-section -->
+
+    <!-- ====== ROW 2: ANGLES + LDR + STATS ====== -->
+    <div class="secondary-section">
+
+      <!-- Panel Position -->
+      <div class="info-card">
+        <h3 class="card-title">وضع اللوح الشمسي</h3>
+        <div class="angles-display">
+
+          <div class="angle-block">
+            <span class="angle-icon">↔</span>
+            <span class="angle-label">أفقي</span>
+            <div class="angle-bar-container">
+              <div class="angle-bar pan-bar" id="pan-bar"></div>
+            </div>
+            <div class="angle-value" dir="ltr">
+              <span id="pan-angle">90</span>°
+            </div>
+          </div>
+
+          <div class="angle-divider"></div>
+
+          <div class="angle-block">
+            <span class="angle-icon">↕</span>
+            <span class="angle-label">رأسي</span>
+            <div class="angle-bar-container">
+              <div class="angle-bar tilt-bar" id="tilt-bar"></div>
+            </div>
+            <div class="angle-value" dir="ltr">
+              <span id="tilt-angle">90</span>°
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- LDR Sensors -->
+      <div class="info-card ldr-card">
+        <h3 class="card-title">حساسات الضوء (LDR)</h3>
+        <div class="ldr-grid">
+
+          <div class="ldr-cell" id="ldr-tl">
+            <div class="ldr-pos-label">أعلى يسار</div>
+            <div class="ldr-track">
+              <div class="ldr-bar" id="ldr-tl-bar"></div>
+            </div>
+            <div class="ldr-num" id="ldr-tl-val">-</div>
+          </div>
+
+          <div class="ldr-cell" id="ldr-tr">
+            <div class="ldr-pos-label">أعلى يمين</div>
+            <div class="ldr-track">
+              <div class="ldr-bar" id="ldr-tr-bar"></div>
+            </div>
+            <div class="ldr-num" id="ldr-tr-val">-</div>
+          </div>
+
+          <div class="ldr-cell" id="ldr-bl">
+            <div class="ldr-pos-label">أسفل يسار</div>
+            <div class="ldr-track">
+              <div class="ldr-bar" id="ldr-bl-bar"></div>
+            </div>
+            <div class="ldr-num" id="ldr-bl-val">-</div>
+          </div>
+
+          <div class="ldr-cell" id="ldr-br">
+            <div class="ldr-pos-label">أسفل يمين</div>
+            <div class="ldr-track">
+              <div class="ldr-bar" id="ldr-br-bar"></div>
+            </div>
+            <div class="ldr-num" id="ldr-br-val">-</div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="info-card stats-card">
+        <h3 class="card-title">إحصائيات</h3>
+        <div class="stats-list">
+          <div class="stat-row">
+            <span class="stat-label">الطاقة المتراكمة</span>
+            <span class="stat-value amber" id="energy-wh">0.000 Wh</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">آخر تحديث</span>
+            <span class="stat-value" id="last-update">--:--:--</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">الوضع الحالي</span>
+            <span class="stat-value" id="mode-display">-</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">عدد التحديثات</span>
+            <span class="stat-value" id="update-count">0</span>
+          </div>
+        </div>
+        <button class="reset-btn" onclick="resetEnergy()">إعادة تصفير الطاقة</button>
+      </div>
+
+    </div><!-- /secondary-section -->
+  </div><!-- /app-container -->
+
+  <!-- Mode banner (fixed bottom) -->
+  <div class="mode-banner virtual" id="mode-banner">
+    <span id="mode-banner-text">⚪ وضع افتراضي — البيانات محاكاة ولا تعكس القراءات الحقيقية</span>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
